@@ -642,7 +642,7 @@ fn handle_subcommand(args: &mut Args, env: &mut AmbosoEnv) {
             match query_res {
                 Ok(s) => {
                     trace!("{}", s);
-                    exit(1);
+                    exit(0);
                 }
                 Err(e) => {
                     error!("do_query() failed in handle_amboso_env(). Err: {}", e);

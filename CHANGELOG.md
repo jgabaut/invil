@@ -1,6 +1,13 @@
 # Changelog
 
-## [0.2.34] - Unreleased
+## [0.2.35] - Unreleased
+
+### Changed
+
+- Bump `clap` to `4.6.10`
+- Exit with 0 when test subcommand succeeds
+
+## [0.2.34] - 2026-09-15
 
 ### Added
 
