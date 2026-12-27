@@ -65,6 +65,7 @@ pub const MIN_AMBOSO_V_DENY_ANVILPY: &str = "2.0.5";
 pub const MIN_AMBOSO_V_CUSTKERN: &str = "2.1.0";
 pub const MIN_AMBOSO_V_DENY_ANVILCUST: &str = "2.0.9";
 pub const MIN_AMBOSO_V_CHECK_DETACHED: &str = "2.0.11";
+#[cfg(feature = "anvilCustom")]
 pub const MIN_AMBOSO_V_CUST_RECIPES: &str = "2.2.0";
 pub const ANVIL_INTERPRETER_TAG_REGEX: &str = "stego.lock$";
 pub const ANVIL_DEFAULT_CONF_PATH: &str = ".anvil/anvil.toml";

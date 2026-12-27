@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Fix `no-default-features` build
 - Bump `clap` to `4.6.10`
 - Bump `flate2` to `1.1.11`
 - Bump `git2` to `0.22.0`
