@@ -131,9 +131,9 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                     match output.status.code() {
                                         Some(autotools_bootstrap_ec) => {
                                             if autotools_bootstrap_ec == 0 {
-                                                debug!("Automake bootstrap succeded with status: {}", autotools_bootstrap_ec.to_string());
+                                                debug!("Automake bootstrap succeded with status: {}", autotools_bootstrap_ec);
                                             } else {
-                                                error!("Automake bootstrap failed with status: {}", autotools_bootstrap_ec.to_string());
+                                                error!("Automake bootstrap failed with status: {}", autotools_bootstrap_ec);
                                                 io::stdout().write_all(&output.stdout).unwrap();
                                                 io::stderr().write_all(&output.stderr).unwrap();
                                                 return Err("Automake bootstrap failed".to_string());
@@ -157,9 +157,9 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                     match output.status.code() {
                                         Some(autotools_config_ec) => {
                                             if autotools_config_ec == 0 {
-                                                debug!("Automake config succeded with status: {}", autotools_config_ec.to_string());
+                                                debug!("Automake config succeded with status: {}", autotools_config_ec);
                                             } else {
-                                                error!("Automake failed with status: {}", autotools_config_ec.to_string());
+                                                error!("Automake failed with status: {}", autotools_config_ec);
                                                 io::stdout().write_all(&output.stdout).unwrap();
                                                 io::stderr().write_all(&output.stderr).unwrap();
                                                 return Err("Automake config failed".to_string());
@@ -346,7 +346,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                             match output.status.code() {
                                 Some(checkout_ec) => {
                                     if checkout_ec == 0 {
-                                        debug!("Checkout succeded with status: {}", checkout_ec.to_string());
+                                        debug!("Checkout succeded with status: {}", checkout_ec);
                                         trace!("Running \'git submodule update --init --recursive\'");
                                         let output = Command::new("git")
                                             .arg("submodule")
@@ -358,7 +358,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                         match output.status.code() {
                                             Some(gsinit_ec) => {
                                                 if gsinit_ec == 0 {
-                                                    debug!("Submodule init succeded with status: {}", gsinit_ec.to_string());
+                                                    debug!("Submodule init succeded with status: {}", gsinit_ec);
                                                     trace!("Build step");
                                                     trace!("cflg_str: {{{cflg_str}}}");
                                                     trace!("bin_path: {{{}}}", bin_path.display());
@@ -371,7 +371,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                                         }
                                                     }
                                                 } else {
-                                                    warn!("Submodule init failed with status: {}", gsinit_ec.to_string());
+                                                    warn!("Submodule init failed with status: {}", gsinit_ec);
                                                     io::stdout().write_all(&output.stdout).unwrap();
                                                     io::stderr().write_all(&output.stderr).unwrap();
                                                     return Err("Submodule init failed".to_string());
@@ -385,7 +385,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                             }
                                         }
                                     } else {
-                                        warn!("Checkout failed with status: {}", checkout_ec.to_string());
+                                        warn!("Checkout failed with status: {}", checkout_ec);
                                         io::stdout().write_all(&output.stdout).unwrap();
                                         io::stderr().write_all(&output.stderr).unwrap();
                                         return Err("Checkout failed".to_string());
@@ -410,9 +410,9 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                 match output.status.code() {
                     Some(x) => {
                         if x == 0 {
-                            info!("Build succeded with status: {}", x.to_string());
+                            info!("Build succeded with status: {}", x);
                         } else {
-                            warn!("Build failed with status: {}", x.to_string());
+                            warn!("Build failed with status: {}", x);
                         }
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
@@ -502,9 +502,9 @@ pub fn do_run(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                 match output.status.code() {
                     Some(x) => {
                         if x == 0 {
-                            info!("Run succeded with status: {}", x.to_string());
+                            info!("Run succeded with status: {}", x);
                         } else {
-                            warn!("Run failed with status: {}", x.to_string());
+                            warn!("Run failed with status: {}", x);
                         }
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
@@ -593,9 +593,9 @@ pub fn do_delete(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                 match output.status.code() {
                     Some(x) => {
                         if x == 0 {
-                            info!("Delete succeded with status: {}", x.to_string());
+                            info!("Delete succeded with status: {}", x);
                         } else {
-                            warn!("Delete failed with status: {}", x.to_string());
+                            warn!("Delete failed with status: {}", x);
                         }
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
@@ -880,8 +880,8 @@ pub fn do_query(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                         }
                     }
                 }
-                AmbosoMode::GitMode | AmbosoMode::BaseMode => {
-                    if ! env.do_init && ! env.do_purge && ! args.list && ! args.list_all {
+                AmbosoMode::GitMode | AmbosoMode::BaseMode
+                    if ! env.do_init && ! env.do_purge && ! args.list && ! args.list_all => {
                         match env.anvil_kern {
                             AnvilKern::AmbosoC => {
                                 handle_running_make();
@@ -906,7 +906,7 @@ pub fn do_query(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                         }
                                     }
                                 }
-                                let build_path = PathBuf::from(format!("."));
+                                let build_path = PathBuf::from(".".to_string());
                                 let mut source_path = build_path.clone();
                                 source_path.push(env.source.clone().unwrap());
                                 let mut bin_path = build_path.clone();
@@ -915,7 +915,6 @@ pub fn do_query(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                 return build_step(args, env, cflg_str, "", bin_path, build_path, env.bin.clone().unwrap(), head_was_detached, do_postbuild)
                             }
                         }
-                    }
                 }
                 _ => {}
             }
@@ -942,7 +941,7 @@ pub fn run_test(test_path: &PathBuf, record: bool) -> Result<String,String> {
     };
     match output.status.code() {
         Some(x) => {
-            info!("Test exited with status: {}", x.to_string());
+            info!("Test exited with status: {}", x);
             io::stdout().write_all(&output.stdout).unwrap();
             io::stderr().write_all(&output.stderr).unwrap();
 
@@ -1119,7 +1118,7 @@ pub fn gen_header(target_path: &PathBuf, anvil_kern: AnvilKern, target_tag: &Str
                         error!("Invalid empty tag request");
                         return Err("Invalid empty tag request".to_string());
                     }
-                    warn!("{}", format!("Failed getting tag {target_tag}, retrying using HEAD"));
+                    warn!("Failed getting tag {target_tag}, retrying using HEAD");
                     let head = r.head();
                     match head {
                         Ok(head) => {
@@ -1302,12 +1301,12 @@ def get_ANVIL__VERSION__HEADER_GENTIME__() -> str:\n    return ANVIL__{bin_name}
                         }
                         Err(e) => {
                             error!("Failed printing header file");
-                            return Err(e.to_string());
+                            Err(e.to_string())
                         }
                     }
                 }
                 Err(_) => {
-                    return Err("Failed gen of header file".to_string());
+                    Err("Failed gen of header file".to_string())
                 }
             }
         }
@@ -1429,10 +1428,10 @@ pub fn handle_running_make() {
         match output.status.code() {
             Some(make_ec) => {
                 if make_ec == 0 {
-                    debug!("make succeded with status: {}", make_ec.to_string());
+                    debug!("make succeded with status: {}", make_ec);
                     exit(make_ec);
                 } else {
-                    error!("make failed with status: {}", make_ec.to_string());
+                    error!("make failed with status: {}", make_ec);
                     io::stdout().write_all(&output.stdout).unwrap();
                     io::stderr().write_all(&output.stderr).unwrap();
                     exit(make_ec);
@@ -1456,10 +1455,10 @@ pub fn handle_running_make() {
         match output.status.code() {
             Some(autotools_prep_ec) => {
                 if autotools_prep_ec == 0 {
-                    debug!("Automake prep succeded with status: {}", autotools_prep_ec.to_string());
+                    debug!("Automake prep succeded with status: {}", autotools_prep_ec);
                     exit(autotools_prep_ec);
                 } else {
-                    error!("Automake failed with status: {}", autotools_prep_ec.to_string());
+                    error!("Automake failed with status: {}", autotools_prep_ec);
                     io::stdout().write_all(&output.stdout).unwrap();
                     io::stderr().write_all(&output.stderr).unwrap();
                     exit(autotools_prep_ec);
