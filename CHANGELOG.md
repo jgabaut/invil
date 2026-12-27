@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Change `edition` to `2024`
+- Fix `clippy` warnings
 - Fix `no-default-features` build
 - Bump `clap` to `4.6.10`
 - Bump `flate2` to `1.1.11`

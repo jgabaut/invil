@@ -2831,53 +2831,6 @@ impl fmt::Display for AnvilKern {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_is_semver() {
-        assert_eq!(is_semver("1.2.3"), true);
-        assert_eq!(is_semver("1.20.3"), true);
-        assert_eq!(is_semver("1.2.3-pr2"), false);
-        assert_eq!(is_semver("1.2.3-pr2+b123"), false);
-        assert_eq!(is_semver("1.2.3+b123"), false);
-        assert_eq!(is_semver("01.2.3"), false);
-        assert_eq!(is_semver("1.02.3"), false);
-        assert_eq!(is_semver("1.2.03"), false);
-    }
-
-    #[test]
-    fn test_semver_compare() {
-
-        // Test case 1
-        assert_eq!(semver_compare("1.2.3", "1.2.4"), Ordering::Less);
-        assert_eq!(semver_compare("2.0.0", "1.9.9"), Ordering::Greater);
-        assert_eq!(semver_compare("1.2.0", "1.20.9"), Ordering::Less);
-        assert_eq!(semver_compare("1.10.0", "1.1.10"), Ordering::Greater);
-
-        // Test case 2: Test with pre-release metadata
-        assert_eq!(semver_compare("1.0.0-alpha", "1.0.0-beta"), Ordering::Less);
-
-        // Test case 3: Test with build metadata
-        assert_eq!(semver_compare("1.0.0+build123", "1.0.0+build456"), Ordering::Equal);
-        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+pr456"), Ordering::Equal);
-        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+build456"), Ordering::Equal);
-
-        // Test case 4: Test with both pre-release and build metadata
-        assert_eq!(semver_compare("1.0.0-pr1+build123", "1.0.0-pr1+build456"), Ordering::Less);
-        assert_eq!(semver_compare("1.0.0-pr2+build123", "1.0.0-pr1+build456"), Ordering::Greater);
-        assert_eq!(semver_compare("1.0.0-pr2+build456", "1.0.0-pr1+build123"), Ordering::Greater);
-
-        // Test case 5: Test with only version core and some extension
-        assert_eq!(semver_compare("1.0.0", "1.0.0-pr1+build456"), Ordering::Greater);
-        assert_eq!(semver_compare("1.0.0", "1.0.0+build456"), Ordering::Greater);
-        assert_eq!(semver_compare("1.0.0", "1.0.0-patch123"), Ordering::Greater);
-
-    }
-
-}
-
 pub fn lex_stego_toml(stego_path: &PathBuf) -> Result<String,String> {
     let start_time = Instant::now();
     let stego = fs::read_to_string(stego_path).expect("Could not read {stego_path} contents");
@@ -3171,4 +3124,51 @@ pub fn parse_legacy_stego(stego_path: &PathBuf) -> Result<AmbosoEnv,String> {
         error!("Failed opening stego.lock at path from {{{}}}", stego_path.display());
         Err(format!("Can't find stego.lock, expected at {{{}}}", stego_path.display()))
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_semver() {
+        assert!(is_semver("1.2.3"));
+        assert!(is_semver("1.20.3"));
+        assert!(!is_semver("1.2.3-pr2"));
+        assert!(!is_semver("1.2.3-pr2+b123"));
+        assert!(!is_semver("1.2.3+b123"));
+        assert!(!is_semver("01.2.3"));
+        assert!(!is_semver("1.02.3"));
+        assert!(!is_semver("1.2.03"));
+    }
+
+    #[test]
+    fn test_semver_compare() {
+
+        // Test case 1
+        assert_eq!(semver_compare("1.2.3", "1.2.4"), Ordering::Less);
+        assert_eq!(semver_compare("2.0.0", "1.9.9"), Ordering::Greater);
+        assert_eq!(semver_compare("1.2.0", "1.20.9"), Ordering::Less);
+        assert_eq!(semver_compare("1.10.0", "1.1.10"), Ordering::Greater);
+
+        // Test case 2: Test with pre-release metadata
+        assert_eq!(semver_compare("1.0.0-alpha", "1.0.0-beta"), Ordering::Less);
+
+        // Test case 3: Test with build metadata
+        assert_eq!(semver_compare("1.0.0+build123", "1.0.0+build456"), Ordering::Equal);
+        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+pr456"), Ordering::Equal);
+        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+build456"), Ordering::Equal);
+
+        // Test case 4: Test with both pre-release and build metadata
+        assert_eq!(semver_compare("1.0.0-pr1+build123", "1.0.0-pr1+build456"), Ordering::Less);
+        assert_eq!(semver_compare("1.0.0-pr2+build123", "1.0.0-pr1+build456"), Ordering::Greater);
+        assert_eq!(semver_compare("1.0.0-pr2+build456", "1.0.0-pr1+build123"), Ordering::Greater);
+
+        // Test case 5: Test with only version core and some extension
+        assert_eq!(semver_compare("1.0.0", "1.0.0-pr1+build456"), Ordering::Greater);
+        assert_eq!(semver_compare("1.0.0", "1.0.0+build456"), Ordering::Greater);
+        assert_eq!(semver_compare("1.0.0", "1.0.0-patch123"), Ordering::Greater);
+
+    }
+
 }
