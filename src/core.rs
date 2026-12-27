@@ -53,7 +53,7 @@ pub const ANVIL_BONEDIR_KEYNAME: &str = "testsdir";
 pub const ANVIL_KULPODIR_KEYNAME: &str = "errortestsdir";
 pub const ANVIL_VERSION_KEYNAME: &str = "version";
 pub const ANVIL_KERN_KEYNAME: &str = "kern";
-pub const EXPECTED_AMBOSO_API_LEVEL: &str = "2.2.0";
+pub const EXPECTED_AMBOSO_API_LEVEL: &str = "2.2.1";
 pub const MIN_AMBOSO_V_EXTENSIONS: &str = "2.0.1";
 pub const MIN_AMBOSO_V_STEGO_NOFORCE: &str = "2.0.3";
 pub const MIN_AMBOSO_V_STEGODIR: &str = "2.0.3";
@@ -65,6 +65,7 @@ pub const MIN_AMBOSO_V_DENY_ANVILPY: &str = "2.0.5";
 pub const MIN_AMBOSO_V_CUSTKERN: &str = "2.1.0";
 pub const MIN_AMBOSO_V_DENY_ANVILCUST: &str = "2.0.9";
 pub const MIN_AMBOSO_V_CHECK_DETACHED: &str = "2.0.11";
+#[cfg(feature = "anvilCustom")]
 pub const MIN_AMBOSO_V_CUST_RECIPES: &str = "2.2.0";
 pub const ANVIL_INTERPRETER_TAG_REGEX: &str = "stego.lock$";
 pub const ANVIL_DEFAULT_CONF_PATH: &str = ".anvil/anvil.toml";
@@ -642,7 +643,7 @@ fn handle_subcommand(args: &mut Args, env: &mut AmbosoEnv) {
             match query_res {
                 Ok(s) => {
                     trace!("{}", s);
-                    exit(1);
+                    exit(0);
                 }
                 Err(e) => {
                     error!("do_query() failed in handle_amboso_env(). Err: {}", e);
@@ -651,10 +652,10 @@ fn handle_subcommand(args: &mut Args, env: &mut AmbosoEnv) {
             }
         }
         Some(Commands::Cgen { dir, query }) => {
-            if dir.is_some() {
-                if query.is_some() {
-                    if env.bin.is_some() {
-                        let res = gen_header(&dir.as_ref().unwrap(), env.anvil_kern, &query.as_ref().unwrap(), &env.bin.as_ref().unwrap());
+            if let Some(dir) = dir {
+                if let Some(query) = query {
+                    if let Some(bin) = &env.bin {
+                        let res = gen_header(dir, env.anvil_kern, query, bin);
                         match res {
                             Ok(_) => {
                                 info!("C header gen successful for {{{:?}}}.", query);
@@ -692,7 +693,7 @@ fn handle_subcommand(args: &mut Args, env: &mut AmbosoEnv) {
         }
         Some(Commands::Delete { tag } ) => {
             args.tag = Some(tag.to_string());
-            if let Err(e) = do_delete(&env, &args) {
+            if let Err(e) = do_delete(env, args) {
                 error!("Failed delete subcommand for {{{tag}}}: {e}");
                 exit(1);
             } else {
@@ -701,7 +702,7 @@ fn handle_subcommand(args: &mut Args, env: &mut AmbosoEnv) {
             }
         }
         Some(Commands::Purge) => {
-            if let Err(e) = do_purge(&env, &args) {
+            if let Err(e) = do_purge(env, args) {
                 error!("Failed purge subcommand: {e}");
                 exit(1);
             } else {
@@ -969,7 +970,7 @@ pub fn is_git_repo_clean(path: &PathBuf, args: &Args) -> Result<bool, String> {
 }
 
 
-fn check_stego_file(stego_path: &PathBuf, amboso_bin_path: &Path, builds_dir: &PathBuf, format: StegoFormat) -> Result<AmbosoEnv,String> {
+fn check_stego_file(stego_path: &PathBuf, amboso_bin_path: &Path, builds_dir: &Path, format: StegoFormat) -> Result<AmbosoEnv,String> {
     if stego_path.exists() {
         trace!("Found {}", stego_path.display());
         let res = match format {
@@ -1246,7 +1247,7 @@ fn parse_invil_tomlvalue(invil_str: &str, start_time: Instant) -> Result<AmbosoC
                         } else if anvil_v_str.starts_with("2.2") {
                             trace!("Accepting preview version from stego.lock");
                             match anvil_v_str {
-                                "2.2.0" => {
+                                "2.2.0" | "2.2.1" => {
                                     info!("Running as {{{}}}", anvil_v_str);
                                 }
                                 _ => {
@@ -1342,7 +1343,7 @@ fn parse_invil_tomlvalue(invil_str: &str, start_time: Instant) -> Result<AmbosoC
     }
 }
 
-pub fn parse_stego_toml(stego_path: &PathBuf, amboso_dir_path: &Path, builds_dir: &PathBuf) -> Result<AmbosoEnv,String> {
+pub fn parse_stego_toml(stego_path: &PathBuf, amboso_dir_path: &Path, builds_dir: &Path) -> Result<AmbosoEnv,String> {
     let start_time = Instant::now();
     let stego = fs::read_to_string(stego_path).expect("Could not read {stego_path} contents");
     //trace!("Stego contents: {{{}}}", stego);
@@ -1442,7 +1443,7 @@ fn parse_stego_tomlvalue(stego_str: &str, amboso_dir_path: &Path, stego_dir: Pat
                         } else if anvil_v_str.starts_with("2.2") {
                             trace!("Accepting preview version from stego.lock");
                             match anvil_v_str {
-                                "2.2.0" => {
+                                "2.2.0" | "2.2.1" => {
                                     info!("Running as {{{}}}", anvil_v_str);
                                 }
                                 _ => {
@@ -1697,18 +1698,7 @@ pub fn handle_init_subcommand(kern: Option<String>, init_dir: Option<PathBuf>, t
         }
         "custom" => {
             anvil_kern = AnvilKern::Custom;
-            if template_name.is_none() {
-                error!("Missing template name");
-                match init_dir {
-                    Some(ref d) => {
-                        error!("Usage: invil init -k custom {} <TEMPLATE>", d.display());
-                    }
-                    None => {
-                        error!("Missing init_dir argument");
-                        return ExitCode::FAILURE;
-                    }
-                }
-            } else {
+            if let Some(template_name) = &template_name {
                 let user_home_dir = dirs::home_dir();
                 match user_home_dir {
                     Some(_) => {},
@@ -1721,32 +1711,38 @@ pub fn handle_init_subcommand(kern: Option<String>, init_dir: Option<PathBuf>, t
 
                 let mut matched = false;
                 let template_paths = fs::read_dir(path);
-                match template_paths {
-                    Ok(p) => {
-                        p.for_each(|x| {
-                            match x {
-                                Ok(d) => {
-                                    let curr_path = d.path();
-                                    let file_name = curr_path.file_name().expect("Could not get file name");
-                                    info!("Found {}", file_name.display());
-                                    if let Some(s) = file_name.to_str() {
-                                        let s = s.to_string();
-                                        if s == template_name.clone().expect("Missing template name") {
-                                            matched = true;
-                                        }
-                                    } else {
-                                        error!("Path is not valid UTF-8!");
-                                    }
+                if let Ok(p) = template_paths {
+                    p.for_each(|x| {
+                        if let Ok(d) = x {
+                            let curr_path = d.path();
+                            let file_name = curr_path.file_name().expect("Could not get file name");
+                            info!("Found {}", file_name.display());
+                            if let Some(s) = file_name.to_str() {
+                                let s = s.to_string();
+                                if s == template_name.clone() {
+                                    matched = true;
                                 }
-                                Err(_) => {}
+                            } else {
+                                error!("Path is not valid UTF-8!");
                             }
-                        });
-                    }
-                    Err(_) => {}
+                        }
+                    });
                 }
                 if !matched {
-                    error!("Could not find a matching template for {}", template_name.expect("Missing template name"));
+                    error!("Could not find a matching template for {}", template_name);
                     return ExitCode::FAILURE;
+                }
+                
+            } else {
+                error!("Missing template name");
+                match init_dir {
+                    Some(ref d) => {
+                        error!("Usage: invil init -k custom {} <TEMPLATE>", d.display());
+                    }
+                    None => {
+                        error!("Missing init_dir argument");
+                        return ExitCode::FAILURE;
+                    }
                 }
             }
         }
@@ -1813,7 +1809,7 @@ pub fn handle_init_subcommand(kern: Option<String>, init_dir: Option<PathBuf>, t
                                 }
                             }
                             let src = PathBuf::from(format!("{}/.anvil/templates/{}/", user_home_dir.expect("Missing user home dir").display(), template_name.expect("Missing template name")));
-                            let dst = PathBuf::from(format!("{}", dir_basename));
+                            let dst = PathBuf::from(dir_basename.to_string());
                             match copy_dir_recursive(&src, &dst) {
                                 Ok(_) => {}
                                 Err(e) => {
@@ -1892,10 +1888,9 @@ pub fn handle_init_subcommand(kern: Option<String>, init_dir: Option<PathBuf>, t
                     let stego_path = format!("{}/stego.lock", target.display());
                     trace!("Generating stego.lock -  Target path: {{{}}}", stego_path);
                     let output = File::create(stego_path.clone());
-                    let stego_string;
-                    match anvil_kern {
+                    let stego_string = match anvil_kern {
                         AnvilKern::AmbosoC => {
-                            stego_string = format!("[build]\n
+                            format!("[build]\n
 source = \"main.c\"\n
 bin = \"{}\"\n
 makevers = \"0.1.0\"\n
@@ -1905,10 +1900,10 @@ tests = \"tests\"\n
 testsdir = \"ok\"\n
 errortestsdir = \"errors\"\n
 [versions]\n
-\"0.1.0\" = \"{}\"\n", dir_basename, dir_basename);
+\"0.1.0\" = \"{}\"\n", dir_basename, dir_basename)
                         }
                         AnvilKern::AnvilPy => {
-                            stego_string = format!("[anvil]\n
+                            format!("[anvil]\n
 kern = \"anvilPy\"\n
 version = \"{}\"\n
 [build]\n
@@ -1921,12 +1916,12 @@ tests = \"tests\"\n
 testsdir = \"ok\"\n
 errortestsdir = \"errors\"\n
 [versions]\n
-\"0.1.0\" = \"{}\"\n", EXPECTED_AMBOSO_API_LEVEL, dir_basename, dir_basename);
+\"0.1.0\" = \"{}\"\n", EXPECTED_AMBOSO_API_LEVEL, dir_basename, dir_basename)
                         }
                         AnvilKern::Custom => {
                             todo!("custom kern in stego string gen");
                         }
-                    }
+                    };
                     match output {
                         Ok(mut f) => {
                             let res = write!(f, "{}", stego_string);
@@ -2001,18 +1996,17 @@ errortestsdir = \"errors\"\n
                     let gitignore_path = format!("{}/.gitignore", target.display());
                     trace!("Generating .gitignore Target path: {{{}}}", gitignore_path);
                     let output = File::create(gitignore_path);
-                    let gitignore_string;
-                    match anvil_kern {
+                    let gitignore_string = match anvil_kern {
                         AnvilKern::AmbosoC => {
-                            gitignore_string = format!("# ignore object files\n*.o\n# also explicitly ignore our executable for good measure\n{}\n# also explicitly ignore our windows executable for good measure\n{}.exe\n# also explicitly ignore our debug executable for good measure\n{}_debug\n#We also want to ignore the dotfile dump if we ever use anvil with -c flag\namboso_cfg.dot\n#We want to ignore anvil log file\nanvil.log\n#We want to ignore default anvil build dir\nbin\n# MacOS DS_Store ignoring\n.DS_Store\n# ignore debug log file\ndebug_log.txt\n# ignore files generated by Autotools\nautom4te.cache/\ncompile\nconfig.guess\nconfig.log\nconfig.status\nconfig.sub\nconfigure\ninstall-sh\nmissing\naclocal.m4\nconfigure~\nMakefile\nMakefile.in\n", dir_basename, dir_basename, dir_basename);
+                            format!("# ignore object files\n*.o\n# also explicitly ignore our executable for good measure\n{}\n# also explicitly ignore our windows executable for good measure\n{}.exe\n# also explicitly ignore our debug executable for good measure\n{}_debug\n#We also want to ignore the dotfile dump if we ever use anvil with -c flag\namboso_cfg.dot\n#We want to ignore anvil log file\nanvil.log\n#We want to ignore default anvil build dir\nbin\n# MacOS DS_Store ignoring\n.DS_Store\n# ignore debug log file\ndebug_log.txt\n# ignore files generated by Autotools\nautom4te.cache/\ncompile\nconfig.guess\nconfig.log\nconfig.status\nconfig.sub\nconfigure\ninstall-sh\nmissing\naclocal.m4\nconfigure~\nMakefile\nMakefile.in\n", dir_basename, dir_basename, dir_basename)
                         }
                         AnvilKern::AnvilPy => {
-                            gitignore_string = format!("#Generated by amboso v{}\n# ignore dist dir\ndist\n# ignore __pycache__\n__pycache__\n# ignore build dir\nbuild\n# ignore egg info dir\n{}.egg-info\n", EXPECTED_AMBOSO_API_LEVEL, dir_basename);
+                            format!("#Generated by amboso v{}\n# ignore dist dir\ndist\n# ignore __pycache__\n__pycache__\n# ignore build dir\nbuild\n# ignore egg info dir\n{}.egg-info\n", EXPECTED_AMBOSO_API_LEVEL, dir_basename)
                         }
                         AnvilKern::Custom => {
                             todo!("custom kern in .gitignore gen");
                         }
-                    }
+                    };
 
                     match output {
                         Ok(mut f) => {
@@ -2297,7 +2291,7 @@ pub fn check_passed_args(args: &mut Args) -> Result<AmbosoEnv,String> {
                 trace!("ANVIL_VERSION: {{{x}}}");
             } else if x.starts_with("2.2") {
                 match x.as_str() {
-                    "2.2.0" => {
+                    "2.2.0" | "2.2.1" => {
                         info!("Running as {}", x.as_str());
                     }
                     _ => {
@@ -2430,7 +2424,7 @@ pub fn check_passed_args(args: &mut Args) -> Result<AmbosoEnv,String> {
                         a.anvil_version = anvil_env.anvil_version;
                     }
                     if let Some(ref p) = a.stego_dir {
-                        debug!("{}", format!("stego_dir: {}", p.display()));
+                        debug!("stego_dir: {}", p.display());
                     }
                     anvil_env = a;
                 }
@@ -2451,17 +2445,14 @@ pub fn check_passed_args(args: &mut Args) -> Result<AmbosoEnv,String> {
         AnvilKern::AnvilPy => {
             #[cfg(feature = "anvilPy")] {
                 let mut skip_pyparse = false;
-                match args.strict {
-                    true => {
-                        match semver_compare(&anvil_env.anvil_version, MIN_AMBOSO_V_PYKERN) {
-                            Ordering::Less => {
-                                warn!("Strict behaviour for v{}, skipping reading pyproject.toml", anvil_env.anvil_version);
-                                skip_pyparse = true;
-                            }
-                            Ordering::Equal | Ordering::Greater => {}
+                if args.strict {
+                    match semver_compare(&anvil_env.anvil_version, MIN_AMBOSO_V_PYKERN) {
+                        Ordering::Less => {
+                            warn!("Strict behaviour for v{}, skipping reading pyproject.toml", anvil_env.anvil_version);
+                            skip_pyparse = true;
                         }
+                        Ordering::Equal | Ordering::Greater => {}
                     }
-                    false => {}
                 }
                 if ! skip_pyparse {
                     debug!("Reading pyproject-toml at {{{}}}", anvil_env.stego_dir.clone().expect("Failed initialising stego_dir").display());
@@ -2503,17 +2494,14 @@ pub fn check_passed_args(args: &mut Args) -> Result<AmbosoEnv,String> {
         AnvilKern::Custom => {
             #[cfg(feature = "anvilCustom")] {
                 let mut skip_custparse = false;
-                match args.strict {
-                    true => {
-                        match semver_compare(&anvil_env.anvil_version, MIN_AMBOSO_V_CUSTKERN) {
-                            Ordering::Less => {
-                                warn!("Strict behaviour for v{}, skipping reading custom builder from stego.lock", anvil_env.anvil_version);
-                                skip_custparse = true;
-                            }
-                            Ordering::Equal | Ordering::Greater => {}
+                if args.strict {
+                    match semver_compare(&anvil_env.anvil_version, MIN_AMBOSO_V_CUSTKERN) {
+                        Ordering::Less => {
+                            warn!("Strict behaviour for v{}, skipping reading custom builder from stego.lock", anvil_env.anvil_version);
+                            skip_custparse = true;
                         }
+                        Ordering::Equal | Ordering::Greater => {}
                     }
-                    false => {}
                 }
                 if ! skip_custparse {
                     debug!("Reading anvil_custombuilder at {{{}}}", anvil_env.stego_dir.clone().expect("Failed initialising stego_dir").display());
@@ -2843,53 +2831,6 @@ impl fmt::Display for AnvilKern {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_is_semver() {
-        assert_eq!(is_semver("1.2.3"), true);
-        assert_eq!(is_semver("1.20.3"), true);
-        assert_eq!(is_semver("1.2.3-pr2"), false);
-        assert_eq!(is_semver("1.2.3-pr2+b123"), false);
-        assert_eq!(is_semver("1.2.3+b123"), false);
-        assert_eq!(is_semver("01.2.3"), false);
-        assert_eq!(is_semver("1.02.3"), false);
-        assert_eq!(is_semver("1.2.03"), false);
-    }
-
-    #[test]
-    fn test_semver_compare() {
-
-        // Test case 1
-        assert_eq!(semver_compare("1.2.3", "1.2.4"), Ordering::Less);
-        assert_eq!(semver_compare("2.0.0", "1.9.9"), Ordering::Greater);
-        assert_eq!(semver_compare("1.2.0", "1.20.9"), Ordering::Less);
-        assert_eq!(semver_compare("1.10.0", "1.1.10"), Ordering::Greater);
-
-        // Test case 2: Test with pre-release metadata
-        assert_eq!(semver_compare("1.0.0-alpha", "1.0.0-beta"), Ordering::Less);
-
-        // Test case 3: Test with build metadata
-        assert_eq!(semver_compare("1.0.0+build123", "1.0.0+build456"), Ordering::Equal);
-        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+pr456"), Ordering::Equal);
-        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+build456"), Ordering::Equal);
-
-        // Test case 4: Test with both pre-release and build metadata
-        assert_eq!(semver_compare("1.0.0-pr1+build123", "1.0.0-pr1+build456"), Ordering::Less);
-        assert_eq!(semver_compare("1.0.0-pr2+build123", "1.0.0-pr1+build456"), Ordering::Greater);
-        assert_eq!(semver_compare("1.0.0-pr2+build456", "1.0.0-pr1+build123"), Ordering::Greater);
-
-        // Test case 5: Test with only version core and some extension
-        assert_eq!(semver_compare("1.0.0", "1.0.0-pr1+build456"), Ordering::Greater);
-        assert_eq!(semver_compare("1.0.0", "1.0.0+build456"), Ordering::Greater);
-        assert_eq!(semver_compare("1.0.0", "1.0.0-patch123"), Ordering::Greater);
-
-    }
-
-}
-
 pub fn lex_stego_toml(stego_path: &PathBuf) -> Result<String,String> {
     let start_time = Instant::now();
     let stego = fs::read_to_string(stego_path).expect("Could not read {stego_path} contents");
@@ -3183,4 +3124,51 @@ pub fn parse_legacy_stego(stego_path: &PathBuf) -> Result<AmbosoEnv,String> {
         error!("Failed opening stego.lock at path from {{{}}}", stego_path.display());
         Err(format!("Can't find stego.lock, expected at {{{}}}", stego_path.display()))
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_is_semver() {
+        assert!(is_semver("1.2.3"));
+        assert!(is_semver("1.20.3"));
+        assert!(!is_semver("1.2.3-pr2"));
+        assert!(!is_semver("1.2.3-pr2+b123"));
+        assert!(!is_semver("1.2.3+b123"));
+        assert!(!is_semver("01.2.3"));
+        assert!(!is_semver("1.02.3"));
+        assert!(!is_semver("1.2.03"));
+    }
+
+    #[test]
+    fn test_semver_compare() {
+
+        // Test case 1
+        assert_eq!(semver_compare("1.2.3", "1.2.4"), Ordering::Less);
+        assert_eq!(semver_compare("2.0.0", "1.9.9"), Ordering::Greater);
+        assert_eq!(semver_compare("1.2.0", "1.20.9"), Ordering::Less);
+        assert_eq!(semver_compare("1.10.0", "1.1.10"), Ordering::Greater);
+
+        // Test case 2: Test with pre-release metadata
+        assert_eq!(semver_compare("1.0.0-alpha", "1.0.0-beta"), Ordering::Less);
+
+        // Test case 3: Test with build metadata
+        assert_eq!(semver_compare("1.0.0+build123", "1.0.0+build456"), Ordering::Equal);
+        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+pr456"), Ordering::Equal);
+        assert_eq!(semver_compare("1.0.0+pr123", "1.0.0+build456"), Ordering::Equal);
+
+        // Test case 4: Test with both pre-release and build metadata
+        assert_eq!(semver_compare("1.0.0-pr1+build123", "1.0.0-pr1+build456"), Ordering::Less);
+        assert_eq!(semver_compare("1.0.0-pr2+build123", "1.0.0-pr1+build456"), Ordering::Greater);
+        assert_eq!(semver_compare("1.0.0-pr2+build456", "1.0.0-pr1+build123"), Ordering::Greater);
+
+        // Test case 5: Test with only version core and some extension
+        assert_eq!(semver_compare("1.0.0", "1.0.0-pr1+build456"), Ordering::Greater);
+        assert_eq!(semver_compare("1.0.0", "1.0.0+build456"), Ordering::Greater);
+        assert_eq!(semver_compare("1.0.0", "1.0.0-patch123"), Ordering::Greater);
+
+    }
+
 }

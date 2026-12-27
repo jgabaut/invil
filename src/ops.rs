@@ -11,7 +11,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-use crate::core::{Args, AmbosoEnv, AmbosoMode, AmbosoLintMode, AnvilKern, INVIL_VERSION, INVIL_OS, EXPECTED_AMBOSO_API_LEVEL, parse_stego_toml, lex_stego_toml, SemVerKey, ANVIL_INTERPRETER_TAG_REGEX, RULE_REGEX, RULELINE_MARK_CHAR, RULEWARN_REGEX, cut_line_at_char, CutDirection, semver_compare, MIN_AMBOSO_V_PYKERN, MIN_AMBOSO_V_CHECK_DETACHED, MIN_AMBOSO_V_CUST_RECIPES};
+use crate::core::{Args, AmbosoEnv, AmbosoMode, AmbosoLintMode, AnvilKern, INVIL_VERSION, INVIL_OS, EXPECTED_AMBOSO_API_LEVEL, parse_stego_toml, lex_stego_toml, SemVerKey, ANVIL_INTERPRETER_TAG_REGEX, RULE_REGEX, RULELINE_MARK_CHAR, RULEWARN_REGEX, cut_line_at_char, CutDirection, semver_compare, MIN_AMBOSO_V_PYKERN, MIN_AMBOSO_V_CHECK_DETACHED};
 use crate::utils::try_parse_stego;
 
 use std::process::{Command, Stdio, exit};
@@ -30,6 +30,8 @@ use std::cmp::Ordering;
 use crate::anvil_py::{ANVILPY_UNPACKDIR_NAME,unpack_srcdist, post_unpack};
 #[cfg(feature = "anvilCustom")]
 use crate::anvil_custom::find_anvilcustom_recipe;
+#[cfg(feature = "anvilCustom")]
+use crate::core::MIN_AMBOSO_V_CUST_RECIPES;
 
 pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
     match args.tag {
@@ -131,9 +133,9 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                     match output.status.code() {
                                         Some(autotools_bootstrap_ec) => {
                                             if autotools_bootstrap_ec == 0 {
-                                                debug!("Automake bootstrap succeded with status: {}", autotools_bootstrap_ec.to_string());
+                                                debug!("Automake bootstrap succeded with status: {}", autotools_bootstrap_ec);
                                             } else {
-                                                error!("Automake bootstrap failed with status: {}", autotools_bootstrap_ec.to_string());
+                                                error!("Automake bootstrap failed with status: {}", autotools_bootstrap_ec);
                                                 io::stdout().write_all(&output.stdout).unwrap();
                                                 io::stderr().write_all(&output.stderr).unwrap();
                                                 return Err("Automake bootstrap failed".to_string());
@@ -157,9 +159,9 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                     match output.status.code() {
                                         Some(autotools_config_ec) => {
                                             if autotools_config_ec == 0 {
-                                                debug!("Automake config succeded with status: {}", autotools_config_ec.to_string());
+                                                debug!("Automake config succeded with status: {}", autotools_config_ec);
                                             } else {
-                                                error!("Automake failed with status: {}", autotools_config_ec.to_string());
+                                                error!("Automake failed with status: {}", autotools_config_ec);
                                                 io::stdout().write_all(&output.stdout).unwrap();
                                                 io::stderr().write_all(&output.stderr).unwrap();
                                                 return Err("Automake config failed".to_string());
@@ -346,7 +348,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                             match output.status.code() {
                                 Some(checkout_ec) => {
                                     if checkout_ec == 0 {
-                                        debug!("Checkout succeded with status: {}", checkout_ec.to_string());
+                                        debug!("Checkout succeded with status: {}", checkout_ec);
                                         trace!("Running \'git submodule update --init --recursive\'");
                                         let output = Command::new("git")
                                             .arg("submodule")
@@ -358,7 +360,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                         match output.status.code() {
                                             Some(gsinit_ec) => {
                                                 if gsinit_ec == 0 {
-                                                    debug!("Submodule init succeded with status: {}", gsinit_ec.to_string());
+                                                    debug!("Submodule init succeded with status: {}", gsinit_ec);
                                                     trace!("Build step");
                                                     trace!("cflg_str: {{{cflg_str}}}");
                                                     trace!("bin_path: {{{}}}", bin_path.display());
@@ -371,7 +373,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                                         }
                                                     }
                                                 } else {
-                                                    warn!("Submodule init failed with status: {}", gsinit_ec.to_string());
+                                                    warn!("Submodule init failed with status: {}", gsinit_ec);
                                                     io::stdout().write_all(&output.stdout).unwrap();
                                                     io::stderr().write_all(&output.stderr).unwrap();
                                                     return Err("Submodule init failed".to_string());
@@ -385,7 +387,7 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                             }
                                         }
                                     } else {
-                                        warn!("Checkout failed with status: {}", checkout_ec.to_string());
+                                        warn!("Checkout failed with status: {}", checkout_ec);
                                         io::stdout().write_all(&output.stdout).unwrap();
                                         io::stderr().write_all(&output.stderr).unwrap();
                                         return Err("Checkout failed".to_string());
@@ -410,9 +412,9 @@ pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                 match output.status.code() {
                     Some(x) => {
                         if x == 0 {
-                            info!("Build succeded with status: {}", x.to_string());
+                            info!("Build succeded with status: {}", x);
                         } else {
-                            warn!("Build failed with status: {}", x.to_string());
+                            warn!("Build failed with status: {}", x);
                         }
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
@@ -502,9 +504,9 @@ pub fn do_run(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                 match output.status.code() {
                     Some(x) => {
                         if x == 0 {
-                            info!("Run succeded with status: {}", x.to_string());
+                            info!("Run succeded with status: {}", x);
                         } else {
-                            warn!("Run failed with status: {}", x.to_string());
+                            warn!("Run failed with status: {}", x);
                         }
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
@@ -593,9 +595,9 @@ pub fn do_delete(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                 match output.status.code() {
                     Some(x) => {
                         if x == 0 {
-                            info!("Delete succeded with status: {}", x.to_string());
+                            info!("Delete succeded with status: {}", x);
                         } else {
-                            warn!("Delete failed with status: {}", x.to_string());
+                            warn!("Delete failed with status: {}", x);
                         }
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
@@ -880,8 +882,8 @@ pub fn do_query(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                         }
                     }
                 }
-                AmbosoMode::GitMode | AmbosoMode::BaseMode => {
-                    if ! env.do_init && ! env.do_purge && ! args.list && ! args.list_all {
+                AmbosoMode::GitMode | AmbosoMode::BaseMode
+                    if ! env.do_init && ! env.do_purge && ! args.list && ! args.list_all => {
                         match env.anvil_kern {
                             AnvilKern::AmbosoC => {
                                 handle_running_make();
@@ -906,7 +908,7 @@ pub fn do_query(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                         }
                                     }
                                 }
-                                let build_path = PathBuf::from(format!("."));
+                                let build_path = PathBuf::from(".".to_string());
                                 let mut source_path = build_path.clone();
                                 source_path.push(env.source.clone().unwrap());
                                 let mut bin_path = build_path.clone();
@@ -915,7 +917,6 @@ pub fn do_query(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
                                 return build_step(args, env, cflg_str, "", bin_path, build_path, env.bin.clone().unwrap(), head_was_detached, do_postbuild)
                             }
                         }
-                    }
                 }
                 _ => {}
             }
@@ -942,7 +943,7 @@ pub fn run_test(test_path: &PathBuf, record: bool) -> Result<String,String> {
     };
     match output.status.code() {
         Some(x) => {
-            info!("Test exited with status: {}", x.to_string());
+            info!("Test exited with status: {}", x);
             io::stdout().write_all(&output.stdout).unwrap();
             io::stderr().write_all(&output.stderr).unwrap();
 
@@ -1119,7 +1120,7 @@ pub fn gen_header(target_path: &PathBuf, anvil_kern: AnvilKern, target_tag: &Str
                         error!("Invalid empty tag request");
                         return Err("Invalid empty tag request".to_string());
                     }
-                    warn!("{}", format!("Failed getting tag {target_tag}, retrying using HEAD"));
+                    warn!("Failed getting tag {target_tag}, retrying using HEAD");
                     let head = r.head();
                     match head {
                         Ok(head) => {
@@ -1302,12 +1303,12 @@ def get_ANVIL__VERSION__HEADER_GENTIME__() -> str:\n    return ANVIL__{bin_name}
                         }
                         Err(e) => {
                             error!("Failed printing header file");
-                            return Err(e.to_string());
+                            Err(e.to_string())
                         }
                     }
                 }
                 Err(_) => {
-                    return Err("Failed gen of header file".to_string());
+                    Err("Failed gen of header file".to_string())
                 }
             }
         }
@@ -1429,10 +1430,10 @@ pub fn handle_running_make() {
         match output.status.code() {
             Some(make_ec) => {
                 if make_ec == 0 {
-                    debug!("make succeded with status: {}", make_ec.to_string());
+                    debug!("make succeded with status: {}", make_ec);
                     exit(make_ec);
                 } else {
-                    error!("make failed with status: {}", make_ec.to_string());
+                    error!("make failed with status: {}", make_ec);
                     io::stdout().write_all(&output.stdout).unwrap();
                     io::stderr().write_all(&output.stderr).unwrap();
                     exit(make_ec);
@@ -1456,10 +1457,10 @@ pub fn handle_running_make() {
         match output.status.code() {
             Some(autotools_prep_ec) => {
                 if autotools_prep_ec == 0 {
-                    debug!("Automake prep succeded with status: {}", autotools_prep_ec.to_string());
+                    debug!("Automake prep succeded with status: {}", autotools_prep_ec);
                     exit(autotools_prep_ec);
                 } else {
-                    error!("Automake failed with status: {}", autotools_prep_ec.to_string());
+                    error!("Automake failed with status: {}", autotools_prep_ec);
                     io::stdout().write_all(&output.stdout).unwrap();
                     io::stderr().write_all(&output.stderr).unwrap();
                     exit(autotools_prep_ec);
@@ -1756,7 +1757,7 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                                 build_step_command = cust_env.custom_builder.clone();
                             },
                             _ => {
-                                match find_anvilcustom_recipe(&cust_env, query) {
+                                match find_anvilcustom_recipe(cust_env, query) {
                                     Some(recipe) => {
                                         build_step_command = recipe.build.clone();
                                     },
@@ -1806,65 +1807,77 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
             }
         }
         AnvilKern::AnvilPy => {
-            debug!("Running \'{build_step_command}\'");
-            output = Command::new(&build_step_command)
-                .arg("-m")  // Using -o bin_path would allow skipping the mv command
-                .arg("build")
-                .output()
-                .expect("failed to execute process");
+            #[cfg(not(feature = "anvilPy"))] {
+                // Handle AnvilPy case when the feature is not enabled
+                error!("AnvilPy kern feature is not enabled");
+                return Err("AnvilPy kern feature is not enabled".to_string());
+            }
+            #[cfg(feature = "anvilPy")] {
+                debug!("Running \'{build_step_command}\'");
+                output = Command::new(&build_step_command)
+                    .arg("-m")  // Using -o bin_path would allow skipping the mv command
+                    .arg("build")
+                    .output()
+                    .expect("failed to execute process");
+            }
         }
         AnvilKern::Custom => {
-            // "custom_builder" "target_d" "builds_dir" "bin_name" "q_tag" "stego_dir"
-            let mut cmd = Command::new(&build_step_command);
+            #[cfg(not(feature = "anvilCustom"))] {
+                // Handle AnvilCustom case when the feature is not enabled
+                error!("AnvilCustom kern feature is not enabled");
+                return Err("AnvilCustom kern feature is not enabled".to_string());
+            }
+            #[cfg(feature = "anvilCustom")] {
+                // "custom_builder" "target_d" "builds_dir" "bin_name" "q_tag" "stego_dir"
+                let mut cmd = Command::new(&build_step_command);
 
-            match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_RECIPES) {
-                Ordering::Less => {
-                    cmd.arg(target_path.clone())
-                    .arg(env.builds_dir.clone().expect("failed initialising builds_dir"))
-                    .arg(bin.clone())
-                    .arg(query)
-                    .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
-                },
-                _ => {
-                    match &env.anvilcustom_env {
-                        Some(cust_env) => {
-                            match find_anvilcustom_recipe(&cust_env, query) {
-                                Some(recipe) => {
-                                    if let Some(ref conf) = recipe.conf {
-                                        let conf_path = Path::new(&conf);
-                                        if !conf_path.exists() && recipe.prep.is_some() {
-                                            debug!("Running prep {}", recipe.prep.as_ref().unwrap());
-                                            let mut prep_cmd = Command::new(&recipe.prep.as_ref().unwrap());
-                                            let prep_output = prep_cmd.output().expect("failed to execute process");
-                                            match prep_output.status.code() {
-                                                Some(prep_ec) => {
-                                                    if prep_ec == 0 {
-                                                        debug!("{{{}}} succeded with status: {}", recipe.prep.as_ref().unwrap(), prep_ec.to_string());
-                                                    } else {
-                                                        warn!("{{{}}} failed with status: {}", recipe.prep.as_ref().unwrap(), prep_ec.to_string());
+                match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_RECIPES) {
+                    Ordering::Less => {
+                        cmd.arg(target_path.clone())
+                        .arg(env.builds_dir.clone().expect("failed initialising builds_dir"))
+                        .arg(bin.clone())
+                        .arg(query)
+                        .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
+                    },
+                    _ => {
+                        match &env.anvilcustom_env {
+                            Some(cust_env) => {
+                                match find_anvilcustom_recipe(cust_env, query) {
+                                    Some(recipe) => {
+                                        if let Some(ref conf) = recipe.conf {
+                                            let conf_path = Path::new(&conf);
+                                            if let Some(ref prep) = recipe.prep && !conf_path.exists() {
+                                                debug!("Running prep {}", prep);
+                                                let mut prep_cmd = Command::new(prep);
+                                                let prep_output = prep_cmd.output().expect("failed to execute process");
+                                                match prep_output.status.code() {
+                                                    Some(prep_ec) => {
+                                                        if prep_ec == 0 {
+                                                            debug!("{{{}}} succeded with status: {}", prep, prep_ec);
+                                                        } else {
+                                                            warn!("{{{}}} failed with status: {}", prep, prep_ec);
+                                                            io::stdout().write_all(&prep_output.stdout).unwrap();
+                                                            io::stderr().write_all(&prep_output.stderr).unwrap();
+                                                            return Err(format!("{{{}}} failed", prep));
+                                                        }
+                                                    },
+                                                    None => {
+                                                        error!("{{{}}} command failed", prep);
                                                         io::stdout().write_all(&prep_output.stdout).unwrap();
                                                         io::stderr().write_all(&prep_output.stderr).unwrap();
-                                                        return Err(format!("{{{}}} failed", recipe.prep.unwrap()));
+                                                        return Err(format!("{{{}}} command failed", prep));
                                                     }
-                                                },
-                                                None => {
-                                                    error!("{{{}}} command failed", recipe.prep.as_ref().unwrap());
-                                                    io::stdout().write_all(&prep_output.stdout).unwrap();
-                                                    io::stderr().write_all(&prep_output.stderr).unwrap();
-                                                    return Err(format!("{{{}}} command failed", recipe.prep.unwrap()));
                                                 }
+                                                if !conf_path.exists() {
+                                                    error!("Failed prep for configurer: {{{}}}", conf_path.display());
+                                                    return Err(format!("Failed prep for configurer: {{{}}}", conf_path.display()));
+                                                }
+                                            } else if !conf_path.exists() {
+                                                error!("Custom configurer does not exist: {}", conf);
+                                                return Err(format!("Custom configurer does not exist: {}", conf));
                                             }
-                                            if !conf_path.exists() {
-                                                error!("Failed prep for configurer: {{{}}}", conf_path.display());
-                                                return Err(format!("Failed prep for configurer: {{{}}}", conf_path.display()));
-                                            }
-                                        } else if !conf_path.exists() {
-                                            error!("Custom configurer does not exist: {}", conf);
-                                            return Err(format!("Custom configurer does not exist: {}", conf));
-                                        }
-                                        let mut conf_cmd = Command::new(&conf);
-                                        match &args.config {
-                                            Some(config_arg) => {
+                                            let mut conf_cmd = Command::new(conf);
+                                            if let Some(config_arg) = &args.config {
                                                 if let Some(split_config_arg) = shlex::split(config_arg) {
                                                     conf_cmd.args(split_config_arg);
                                                 } else {
@@ -1872,89 +1885,88 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                                                     return Err(format!("Invalid shell syntax: {{{config_arg}}}"));
                                                 }
                                             }
-                                            None => {}
-                                        }
-                                        let conf_output = conf_cmd.output().expect("failed to execute process");
-                                        match conf_output.status.code() {
-                                            Some(conf_ec) => {
-                                                if conf_ec == 0 {
-                                                    debug!("{{{}}} succeded with status: {}", conf, conf_ec.to_string());
-                                                } else {
-                                                    warn!("{{{}}} failed with status: {}", conf, conf_ec.to_string());
+                                            let conf_output = conf_cmd.output().expect("failed to execute process");
+                                            match conf_output.status.code() {
+                                                Some(conf_ec) => {
+                                                    if conf_ec == 0 {
+                                                        debug!("{{{}}} succeded with status: {}", conf, conf_ec);
+                                                    } else {
+                                                        warn!("{{{}}} failed with status: {}", conf, conf_ec);
+                                                        io::stdout().write_all(&conf_output.stdout).unwrap();
+                                                        io::stderr().write_all(&conf_output.stderr).unwrap();
+                                                        return Err(format!("{{{conf}}} failed"));
+                                                    }
+                                                }
+                                                None => {
+                                                    error!("{{{}}} command failed", conf);
                                                     io::stdout().write_all(&conf_output.stdout).unwrap();
                                                     io::stderr().write_all(&conf_output.stderr).unwrap();
-                                                    return Err(format!("{{{conf}}} failed"));
+                                                    return Err(format!("{{{conf}}} command failed"));
                                                 }
                                             }
-                                            None => {
-                                                error!("{{{}}} command failed", conf);
-                                                io::stdout().write_all(&conf_output.stdout).unwrap();
-                                                io::stderr().write_all(&conf_output.stderr).unwrap();
-                                                return Err(format!("{{{conf}}} command failed"));
-                                            }
+                                        } else {
+                                            cmd.arg(target_path.clone())
+                                            .arg(env.builds_dir.clone().expect("failed initialising builds_dir"))
+                                            .arg(bin.clone())
+                                            .arg(query)
+                                            .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
                                         }
-                                    } else {
-                                        cmd.arg(target_path.clone())
-                                        .arg(env.builds_dir.clone().expect("failed initialising builds_dir"))
-                                        .arg(bin.clone())
-                                        .arg(query)
-                                        .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
-                                    }
-                                    let build_path = Path::new(&build_step_command);
-                                    if !build_path.exists() && recipe.prep.is_some() && recipe.conf.is_none() {
-                                        debug!("Running prep {}", recipe.prep.as_ref().unwrap());
-                                        let mut prep_cmd = Command::new(&recipe.prep.as_ref().unwrap());
-                                        let prep_output = prep_cmd.output().expect("failed to execute process");
-                                        match prep_output.status.code() {
-                                            Some(prep_ec) => {
-                                                if prep_ec == 0 {
-                                                    debug!("{{{}}} succeded with status: {}", recipe.prep.unwrap(), prep_ec.to_string());
-                                                } else {
-                                                    warn!("{{{}}} failed with status: {}", recipe.prep.as_ref().unwrap(), prep_ec.to_string());
+                                        let build_path = Path::new(&build_step_command);
+                                        if let Some(ref prep) = recipe.prep && !build_path.exists() && recipe.conf.is_none() {
+                                            debug!("Running prep {}", prep);
+                                            let mut prep_cmd = Command::new(prep);
+                                            let prep_output = prep_cmd.output().expect("failed to execute process");
+                                            match prep_output.status.code() {
+                                                Some(prep_ec) => {
+                                                    if prep_ec == 0 {
+                                                        debug!("{{{}}} succeded with status: {}", prep, prep_ec);
+                                                    } else {
+                                                        warn!("{{{}}} failed with status: {}", prep, prep_ec);
+                                                        io::stdout().write_all(&prep_output.stdout).unwrap();
+                                                        io::stderr().write_all(&prep_output.stderr).unwrap();
+                                                        return Err(format!("{{{}}} failed", recipe.prep.unwrap()));
+                                                    }
+                                                },
+                                                None => {
+                                                    error!("{{{}}} command failed", prep);
                                                     io::stdout().write_all(&prep_output.stdout).unwrap();
                                                     io::stderr().write_all(&prep_output.stderr).unwrap();
-                                                    return Err(format!("{{{}}} failed", recipe.prep.unwrap()));
+                                                    return Err(format!("{{{}}} command failed", recipe.prep.unwrap()));
                                                 }
-                                            },
-                                            None => {
-                                                error!("{{{}}} command failed", recipe.prep.as_ref().unwrap());
-                                                io::stdout().write_all(&prep_output.stdout).unwrap();
-                                                io::stderr().write_all(&prep_output.stderr).unwrap();
-                                                return Err(format!("{{{}}} command failed", recipe.prep.unwrap()));
+                                            }
+                                            if !build_path.exists() {
+                                                error!("Failed prep for builder: {{{}}}", build_step_command);
+                                                return Err(format!("Failed prep for builder: {{{}}}", build_step_command));
                                             }
                                         }
-                                        if !build_path.exists() {
-                                            error!("Failed prep for builder: {{{}}}", build_step_command);
-                                            return Err(format!("Failed prep for builder: {{{}}}", build_step_command));
-                                        }
+                                    },
+                                    None => {
+                                        error!("Could not find recipe for {}", query);
+                                        return Err(format!("Missing recipe for {}", query));
                                     }
-                                },
-                                None => {
-                                    error!("Could not find recipe for {}", query);
-                                    return Err(format!("Missing recipe for {}", query));
-                                }
-                            };
-                        }
-                        None => {
-                            error!("Missing anvilcustom_env");
-                            return Err("Missing anvilcustom_env".to_string());
+                                };
+                            }
+                            None => {
+                                error!("Missing anvilcustom_env");
+                                return Err("Missing anvilcustom_env".to_string());
+                            }
                         }
                     }
                 }
-            }
 
-            for arg in &args.extra_args {
-                cmd.arg(arg);
-            }
-
-            debug!("Running \'{:?}\'", cmd);
-            match cmd.output() {
-                Ok(out) => {
-                    output = out;
+                for arg in &args.extra_args {
+                    cmd.arg(arg);
                 }
-                Err(e) => {
-                    error!("Could not run {{{:?}}}: {e}", cmd);
-                    return Err(format!("Error on running {{{:?}}}: {e}", cmd));
+
+                debug!("Running \'{:?}\'", cmd);
+                match cmd.output() {
+                    Ok(out) => {
+                        output = out;
+                    }
+                    Err(e) => {
+                        error!("Could not run {{{:?}}}: {e}", cmd);
+                        return Err(format!("Error on running {{{:?}}}: {e}", cmd));
+                    }
                 }
             }
         }
@@ -1962,7 +1974,7 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
     match output.status.code() {
         Some(make_ec) => {
             if make_ec == 0 {
-               debug!("{{{}}} succeded with status: {}", build_step_command, make_ec.to_string());
+               debug!("{{{}}} succeded with status: {}", build_step_command, make_ec);
                if do_postbuild {
                    match env.run_mode.as_ref().unwrap() {
                        AmbosoMode::GitMode => {
@@ -1978,7 +1990,7 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                    Ok(format!("{{{build_step_command}}} succeded"))
                }
             } else {
-                warn!("{{{}}} failed with status: {}", build_step_command, make_ec.to_string());
+                warn!("{{{}}} failed with status: {}", build_step_command, make_ec);
                 io::stdout().write_all(&output.stdout).unwrap();
                 io::stderr().write_all(&output.stderr).unwrap();
                 Err(format!("{{{build_step_command}}} failed"))
@@ -2018,7 +2030,7 @@ fn git_switch_and_submodule_init_re(query: &str, head_was_detached: bool) -> Res
     match output.status.code() {
         Some(gswitch_ec) => {
             if gswitch_ec == 0 {
-               debug!("git switch succeded with status: {}", gswitch_ec.to_string());
+               debug!("git switch succeded with status: {}", gswitch_ec);
                 trace!("Running \'git submodule update --init --recursive\'");
                 let output = Command::new("git")
                     .arg("submodule")
@@ -2030,11 +2042,11 @@ fn git_switch_and_submodule_init_re(query: &str, head_was_detached: bool) -> Res
                 match output.status.code() {
                     Some(gsinit_end_ec) => {
                         if gsinit_end_ec == 0 {
-                            debug!("git submodule init succeded with status: {}", gsinit_end_ec.to_string());
+                            debug!("git submodule init succeded with status: {}", gsinit_end_ec);
                             debug!("Done build for {}", query);
                             Ok(format!("Done build step for {{{query}}}"))
                         } else {
-                            warn!("git submodule init failed with status: {}", gsinit_end_ec.to_string());
+                            warn!("git submodule init failed with status: {}", gsinit_end_ec);
                             io::stdout().write_all(&output.stdout).unwrap();
                             io::stderr().write_all(&output.stderr).unwrap();
                             Err("git submodule init failed".to_string())
@@ -2048,7 +2060,7 @@ fn git_switch_and_submodule_init_re(query: &str, head_was_detached: bool) -> Res
                     }
                 }
             } else {
-                warn!("git switch failed with status: {}", gswitch_ec.to_string());
+                warn!("git switch failed with status: {}", gswitch_ec);
                 io::stdout().write_all(&output.stdout).unwrap();
                 io::stderr().write_all(&output.stderr).unwrap();
                 Err("git switch failed".to_string())
@@ -2100,8 +2112,8 @@ fn postbuild_step(env: &AmbosoEnv, query: &str, bin_path: PathBuf, target_path: 
                 match output_srcdist.status.code() {
                     Some(mv_ec) => {
                         if mv_ec == 0 {
-                            debug!("mv srcdist succeded with status: {}", mv_ec.to_string());
-                            let mut srcdist_pack_path = PathBuf::from(target_path.clone());
+                            debug!("mv srcdist succeded with status: {}", mv_ec);
+                            let mut srcdist_pack_path = target_path.clone();
                             srcdist_pack_path.push(srcdist_name);
                             let unpack_res = unpack_srcdist(&srcdist_pack_path);
                             match unpack_res {
@@ -2123,7 +2135,7 @@ fn postbuild_step(env: &AmbosoEnv, query: &str, bin_path: PathBuf, target_path: 
                                             if mv_ec == 0 {
                                                 trace!("Moved {{{}}} to {{{}}}", curr_unpack_path.display(), target_unpack_path.display());
                                             } else {
-                                                warn!("mv unpack failed with status: {}", mv_ec.to_string());
+                                                warn!("mv unpack failed with status: {}", mv_ec);
                                                 io::stdout().write_all(&output_unpackmv.stdout).unwrap();
                                                 io::stderr().write_all(&output_unpackmv.stderr).unwrap();
                                                 return Err("mv unpack failed".to_string());
@@ -2138,7 +2150,7 @@ fn postbuild_step(env: &AmbosoEnv, query: &str, bin_path: PathBuf, target_path: 
                                     }
                                     let mut unpack_initpy_path = target_unpack_path.clone();
                                     unpack_initpy_path.push("__init__.py");
-                                    match post_unpack(&unpack_initpy_path, &target_path, &env) {
+                                    match post_unpack(&unpack_initpy_path, &target_path, env) {
                                         Ok(_) => {}
                                         Err(e) => {
                                             error!("Failed post_unpack() for {{{}}}. Err: {e}", target_unpack_path.display());
@@ -2151,7 +2163,7 @@ fn postbuild_step(env: &AmbosoEnv, query: &str, bin_path: PathBuf, target_path: 
                                 }
                             }
                         } else {
-                            warn!("mv srcdist failed with status: {}", mv_ec.to_string());
+                            warn!("mv srcdist failed with status: {}", mv_ec);
                             io::stdout().write_all(&output_srcdist.stdout).unwrap();
                             io::stderr().write_all(&output_srcdist.stderr).unwrap();
                             return Err("mv failed".to_string());
@@ -2226,7 +2238,7 @@ fn postbuild_step(env: &AmbosoEnv, query: &str, bin_path: PathBuf, target_path: 
             match output.status.code() {
                 Some(mv_ec) => {
                     if mv_ec == 0 {
-                        debug!("mv succeded with status: {}", mv_ec.to_string());
+                        debug!("mv succeded with status: {}", mv_ec);
                         match env.run_mode.as_ref().unwrap() {
                             AmbosoMode::GitMode => {
                                 let gswinit_res = git_switch_and_submodule_init_re(query, head_was_detached);
@@ -2247,7 +2259,7 @@ fn postbuild_step(env: &AmbosoEnv, query: &str, bin_path: PathBuf, target_path: 
                             }
                         }
                     } else {
-                        warn!("mv failed with status: {}", mv_ec.to_string());
+                        warn!("mv failed with status: {}", mv_ec);
                         io::stdout().write_all(&output.stdout).unwrap();
                         io::stderr().write_all(&output.stderr).unwrap();
                         Err("mv failed".to_string())

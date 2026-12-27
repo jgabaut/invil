@@ -11,7 +11,7 @@
  *  You should have received a copy of the GNU General Public License
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-use std::path::PathBuf;
+use std::path::{PathBuf, Path};
 use std::time::Instant;
 use std::cmp::Ordering;
 use std::fs;
@@ -62,7 +62,7 @@ pub fn parse_anvilcustom_toml(stego_path: &PathBuf, anvil_version: &str) -> Resu
         error!("Failed pop for {{{}}}", stego_dir.display());
         return Err(format!("Unexpected stego_dir value: {{{}}}", stego_dir.display()));
     }
-    return parse_anvilcustom_tomlvalue(&stego, stego_path, anvil_version, start_time);
+    parse_anvilcustom_tomlvalue(&stego, stego_path, anvil_version, start_time)
 }
 
 fn has_reserved_char(input: &str) -> bool {
@@ -77,7 +77,7 @@ fn has_reserved_char(input: &str) -> bool {
     false
 }
 
-fn parse_anvilcustom_tomlvalue(stego_str: &str, stego_path: &PathBuf, anvil_version: &str, start_time: Instant) -> Result<AnvilCustomEnv,String> {
+fn parse_anvilcustom_tomlvalue(stego_str: &str, stego_path: &Path, anvil_version: &str, start_time: Instant) -> Result<AnvilCustomEnv,String> {
     let toml_value = stego_str.parse::<Table>();
     match toml_value {
         Ok(y) => {
@@ -165,13 +165,13 @@ fn parse_anvilcustom_tomlvalue(stego_str: &str, stego_path: &PathBuf, anvil_vers
 
             let elapsed = start_time.elapsed();
             debug!("Done parsing pyproject.toml. Elapsed: {:.2?}", elapsed);
-            return Ok(anvilcustom_env);
+            Ok(anvilcustom_env)
         }
         Err(e) => {
             let elapsed = start_time.elapsed();
             debug!("Done parsing stego.toml. Elapsed: {:.2?}", elapsed);
             error!("Failed parsing {{{}}}  as TOML. Err: [{}]", stego_str, e);
-            return Err("Failed parsing TOML".to_string());
+            Err("Failed parsing TOML".to_string())
         }
     }
 }

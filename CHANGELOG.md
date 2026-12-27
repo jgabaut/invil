@@ -1,6 +1,25 @@
 # Changelog
 
-## [0.2.34] - Unreleased
+## [0.2.35] - 2026-12-27
+
+### Changed
+
+- Change `edition` to `2024`
+- Fix `clippy` warnings
+- Fix `no-default-features` build
+- Bump `clap` to `4.6.10`
+- Bump `flate2` to `1.1.11`
+- Bump `git2` to `0.22.0`
+- Bump `log` to `0.4.35`
+- Bump `regex` to `1.13.2`
+- Bump `tar` to `0.4.47`
+- Bump `toml` to `1.2.3`
+- Bump `tracing-subscriber` to `0.3.24`
+- Bump `url` to `2.5.9`
+- Exit with 0 when test subcommand succeeds
+- Bump expected amboso version to 2.2.1
+
+## [0.2.34] - 2026-09-15
 
 ### Added
 

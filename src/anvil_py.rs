@@ -113,10 +113,10 @@ pub fn parse_pyproject_toml(pyproj_path: &PathBuf) -> Result<AnvilPyEnv,String> 
         error!("Failed pop for {{{}}}", pyproj_dir.display());
         return Err(format!("Unexpected pyproj_dir value: {{{}}}", pyproj_dir.display()));
     }
-    return parse_pyproject_tomlvalue(&pyproj, pyproj_path, start_time);
+    parse_pyproject_tomlvalue(&pyproj, pyproj_path, start_time)
 }
 
-fn parse_pyproject_tomlvalue(pyproj_str: &str, pyproj_path: &PathBuf, start_time: Instant) -> Result<AnvilPyEnv,String> {
+fn parse_pyproject_tomlvalue(pyproj_str: &str, pyproj_path: &Path, start_time: Instant) -> Result<AnvilPyEnv,String> {
     let toml_value = pyproj_str.parse::<Table>();
     match toml_value {
         Ok(y) => {
@@ -222,16 +222,15 @@ fn parse_pyproject_tomlvalue(pyproj_str: &str, pyproj_path: &PathBuf, start_time
 
                                 debug!("anvilpy_project_url: {{{}}}", url_with_protocol);
                                 debug!("anvilpy_project_url_name: {{{}}}", k);
-                                let url_parsed;
-                                match Url::parse(&url_with_protocol) {
+                                let url_parsed = match Url::parse(&url_with_protocol) {
                                     Ok(u) => {
-                                        url_parsed = u;
+                                        u
                                     }
                                     Err(e) => {
                                         error!("Failed parsing url: {{{}}}. Err was: {e}", url);
                                         return Err("Failed parsing url".to_string());
                                     }
-                                }
+                                };
                                 let url_entry = UrlEntry { name: k.to_string(), link: url_parsed };
                                 anvilpy_env.urls.push(url_entry);
                             }
@@ -299,13 +298,13 @@ fn parse_pyproject_tomlvalue(pyproj_str: &str, pyproj_path: &PathBuf, start_time
             }
             let elapsed = start_time.elapsed();
             debug!("Done parsing pyproject.toml. Elapsed: {:.2?}", elapsed);
-            return Ok(anvilpy_env);
+            Ok(anvilpy_env)
         }
         Err(e) => {
             let elapsed = start_time.elapsed();
             debug!("Done parsing pyproject.toml. Elapsed: {:.2?}", elapsed);
             error!("Failed parsing {{{}}}  as TOML. Err: [{}]", pyproj_str, e);
-            return Err("Failed parsing TOML".to_string());
+            Err("Failed parsing TOML".to_string())
         }
     }
 }
@@ -323,17 +322,17 @@ pub fn unpack_srcdist(pack_path: &PathBuf) -> Result<PathBuf,String> {
             match unpack_res {
                 Ok(_) => {
                     debug!("Unpacked srcdist {{{}}} to {{{}}}", pack_path.display(), outdir.display());
-                    return Ok(outdir);
+                    Ok(outdir)
                 }
                 Err(e) => {
                     error!("Failed unpacking srcdist from {{{}}}. Err: {e}", pack_path.display());
-                    return Err("Failed unpacking srcdist".to_string());
+                    Err("Failed unpacking srcdist".to_string())
                 }
             }
         }
         Err(e) => {
             error!("Failed opening srcdist pack at {{{}}}. Err: {e}", pack_path.display());
-            return Err("Failed opening srcdist".to_string());
+            Err("Failed opening srcdist".to_string())
         }
     }
 }
@@ -380,10 +379,10 @@ pub fn gen_anvilpy_shim(shim_path: &PathBuf, module_path: &str, entrypoint_func:
                     }
                 }
             }
-            return Ok(format!("Generated {{{}}}", shim_path.display()));
+            Ok(format!("Generated {{{}}}", shim_path.display()))
         }
         Err(_) => {
-            return Err("Failed gen of shim file".to_string());
+            Err("Failed gen of shim file".to_string())
         }
     }
 
@@ -392,14 +391,14 @@ pub fn gen_anvilpy_shim(shim_path: &PathBuf, module_path: &str, entrypoint_func:
 // From https://doc.rust-lang.org/rust-by-example/std_misc/fs.html
 // A simple implementation of `% touch path` (ignores existing files)
 fn touch_file(path: &Path) -> io::Result<()> {
-    match OpenOptions::new().create(true).write(true).open(path) {
+    match OpenOptions::new().create(true).truncate(false).write(true).open(path) {
         Ok(_) => Ok(()),
         Err(e) => Err(e),
     }
 }
 
-pub fn post_unpack(unpack_initpy_path: &PathBuf, bindir_path: &PathBuf, env: &AmbosoEnv) -> Result<String,String> {
-    match touch_file(&unpack_initpy_path) {
+pub fn post_unpack(unpack_initpy_path: &Path, bindir_path: &Path, env: &AmbosoEnv) -> Result<String,String> {
+    match touch_file(unpack_initpy_path) {
         Ok(_) => {},
         Err(e) => {
             error!("Failed touch for {{{}}}. Err: {e}", unpack_initpy_path.display());
@@ -416,7 +415,7 @@ pub fn post_unpack(unpack_initpy_path: &PathBuf, bindir_path: &PathBuf, env: &Am
         let entrypoint_funcname = entrypoint_parts[1];
         let shimname = &entry.name;
         debug!("TODO: prep shim {{{}}} -> {{{}}} : {{{}}}", shimname, module_path, entrypoint_funcname);
-        let mut shim_path = bindir_path.clone();
+        let mut shim_path = PathBuf::from(bindir_path);
         shim_path.push(shimname);
         let shimgen_res = gen_anvilpy_shim(&shim_path, module_path, entrypoint_funcname);
         match shimgen_res {

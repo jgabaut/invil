@@ -1,8 +1,8 @@
 [package]
 name = "invil"
 description = "A port of amboso to Rust"
-version = "0.2.34"
-edition = "2021"
+version = "0.2.35"
+edition = "2024"
 license = "GPL-3.0-only"
 homepage = "https://github.com/jgabaut/invil"
 repository = "https://github.com/jgabaut/invil"
@@ -25,15 +25,15 @@ anvilCustom = []
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-clap = { version = "4.6.6", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 dirs = "7.0.0"
-flate2 = { version = "1.1.10", optional = true }
-git2 = "0.21.0"
+flate2 = { version = "1.1.11", optional = true }
+git2 = "0.22.0"
 is_executable = "1.0.6"
-log = "0.4.34"
-regex = "1.13.1"
+log = "0.4.35"
+regex = "1.13.2"
 shlex = "2.0.1"
-tar = { version = "0.4.46", optional = true }
-toml = "1.1.6"
-tracing-subscriber = "0.3.23"
-url = { version = "2.5.8", optional = true }
+tar = { version = "0.4.47", optional = true }
+toml = "1.2.3"
+tracing-subscriber = "0.3.24"
+url = { version = "2.5.9", optional = true }
