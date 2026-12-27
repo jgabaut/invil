@@ -14,6 +14,7 @@
 - Bump `tracing-subscriber` to `0.3.24`
 - Bump `url` to `2.5.9`
 - Exit with 0 when test subcommand succeeds
+- Bump expected amboso version to 2.2.1
 
 ## [0.2.34] - 2026-09-15
 
