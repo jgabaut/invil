@@ -3171,4 +3171,80 @@ mod tests {
 
     }
 
+    fn example_stego_path(name: &str) -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("stego-examples")
+            .join(name)
+    }
+
+    #[test]
+    fn test_try_parse_stego_examples() {
+        assert!(crate::utils::try_parse_stego(&example_stego_path("good.stego")).is_ok());
+        assert!(crate::utils::try_parse_stego(&example_stego_path("lock.stego")).is_ok());
+        assert!(crate::utils::try_parse_stego(&example_stego_path("bad.stego")).is_err());
+    }
+
+    #[test]
+    fn test_lex_stego_toml_examples() {
+        assert!(lex_stego_toml(&example_stego_path("good.stego")).is_ok());
+        assert!(lex_stego_toml(&example_stego_path("lock.stego")).is_ok());
+        assert!(lex_stego_toml(&example_stego_path("bad.stego")).is_err());
+    }
+
+    #[test]
+    fn test_parse_stego_toml_examples() {
+        let empty_dir = Path::new("");
+        let builds_dir = Path::new(".");
+
+        assert!(parse_stego_toml(&example_stego_path("good.stego"), empty_dir, builds_dir).is_ok());
+
+        let lock_env = parse_stego_toml(&example_stego_path("lock.stego"), empty_dir, builds_dir)
+            .expect("lock.stego should parse successfully");
+        assert_eq!(lock_env.source.as_deref(), Some("hello_world.c"));
+        assert_eq!(lock_env.bin.as_deref(), Some("hello_world"));
+        assert_eq!(lock_env.mintag_make.as_deref(), Some("0.3.0"));
+        assert_eq!(lock_env.mintag_automake.as_deref(), Some("2.0.0"));
+        assert_eq!(lock_env.tests_dir, Some(PathBuf::from("./kazoj")));
+        assert_eq!(lock_env.bonetests_dir, Some(PathBuf::from("./bone")));
+        assert_eq!(lock_env.kulpotests_dir, Some(PathBuf::from("./kulpo")));
+        assert!(lock_env.basemode_versions_table.contains_key(&SemVerKey("0.1.0".to_string())));
+        assert!(lock_env.basemode_versions_table.contains_key(&SemVerKey("0.9.0".to_string())));
+        assert!(lock_env.gitmode_versions_table.contains_key(&SemVerKey("1.0.0".to_string())));
+        assert!(lock_env.gitmode_versions_table.contains_key(&SemVerKey("1.1.0".to_string())));
+
+        assert!(parse_stego_toml(&example_stego_path("bad.stego"), empty_dir, builds_dir).is_err());
+
+        let repo_stego = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("stego.lock");
+        assert!(parse_stego_toml(&repo_stego, empty_dir, builds_dir).is_ok());
+    }
+
+    #[test]
+    fn test_parse_stego_tomlvalue_invalid_semantics() {
+        let invalid_version_key = r#"
+[versions]
+"not_a_semver" = "invalid key"
+"#;
+        let res = parse_stego_tomlvalue(
+            invalid_version_key,
+            Path::new(""),
+            PathBuf::from("."),
+            PathBuf::from("."),
+            Instant::now(),
+        );
+        assert!(res.is_err());
+
+        let invalid_anvil_version = r#"
+[anvil]
+version = "99.99.99"
+"#;
+        let res = parse_stego_tomlvalue(
+            invalid_anvil_version,
+            Path::new(""),
+            PathBuf::from("."),
+            PathBuf::from("."),
+            Instant::now(),
+        );
+        assert!(res.is_err());
+    }
+
 }
