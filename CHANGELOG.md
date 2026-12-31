@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.36] - Unreleased
+
+- Bump expected amboso version to 2.2.3
+
 ## [0.2.35] - 2026-12-27
 
 ### Changed
