@@ -1760,7 +1760,18 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                             _ => {
                                 match find_anvilcustom_recipe(cust_env, query) {
                                     Some(recipe) => {
-                                        build_step_command = recipe.build.clone();
+                                        match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_BUILDER_ARGS) {
+                                            Ordering::Less => {
+                                                build_step_command = recipe.build.clone();
+                                            }
+                                            _ => {
+                                                if let Some(split_build_arg) = shlex::split(&recipe.build) {
+                                                        build_step_command = split_build_arg[0].clone();
+                                                } else {
+                                                    build_step_command = recipe.build.clone();
+                                                }
+                                            }
+                                        }
                                     },
                                     None => {
                                         error!("Could not find recipe for {}", query);
@@ -1848,7 +1859,13 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                                 match find_anvilcustom_recipe(cust_env, query) {
                                     Some(recipe) => {
                                         match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_BUILDER_ARGS) {
-                                            Ordering::Less => {},
+                                            Ordering::Less => {
+                                                    cmd.arg(target_path.clone())
+                                                    .arg(&builds_dir)
+                                                    .arg(&bin_name)
+                                                    .arg(query)
+                                                    .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
+                                            },
                                             _ => {
                                                 if let Some(bin) = recipe.bin {
                                                     debug!("Using recipe bin override: {bin_name} -> {bin}");
@@ -1860,6 +1877,9 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                                                 }
                                                 bin_path = builds_dir.clone();
                                                 bin_path.push(&bin_name);
+                                                if let Some(split_build_arg) = shlex::split(&recipe.build) {
+                                                    cmd.args(split_build_arg.iter().skip(1));
+                                                }
                                             }
                                         }
                                         if let Some(ref conf) = recipe.conf {
@@ -1923,11 +1943,16 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                                                 }
                                             }
                                         } else {
-                                            cmd.arg(target_path.clone())
-                                            .arg(builds_dir)
-                                            .arg(bin_name)
-                                            .arg(query)
-                                            .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
+                                            match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_BUILDER_ARGS) {
+                                                Ordering::Less => {
+                                                    cmd.arg(target_path.clone())
+                                                    .arg(builds_dir)
+                                                    .arg(bin_name)
+                                                    .arg(query)
+                                                    .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
+                                                }
+                                                _ => {}
+                                            }
                                         }
                                         let build_path = Path::new(&build_step_command);
                                         if let Some(ref prep) = recipe.prep && !build_path.exists() && recipe.conf.is_none() {
