@@ -31,7 +31,7 @@ use crate::anvil_py::{ANVILPY_UNPACKDIR_NAME,unpack_srcdist, post_unpack};
 #[cfg(feature = "anvilCustom")]
 use crate::anvil_custom::find_anvilcustom_recipe;
 #[cfg(feature = "anvilCustom")]
-use crate::core::MIN_AMBOSO_V_CUST_RECIPES;
+use crate::core::{MIN_AMBOSO_V_CUST_RECIPES, MIN_AMBOSO_V_CUST_BUILDER_ARGS};
 
 pub fn do_build(env: &AmbosoEnv, args: &Args) -> Result<String,String> {
     match args.tag {
@@ -1726,6 +1726,7 @@ pub fn lex_makefile(file_path: impl AsRef<Path>, dbg_print: bool, skip_recap: bo
 
 fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_path: PathBuf, target_path: PathBuf, bin: String, head_was_detached: bool, do_postbuild: bool) -> Result<String,String> {
     let output;
+    let mut bin_path = bin_path.clone();
     let build_step_command: String;
     match env.anvil_kern {
         AnvilKern::AmbosoC => {
@@ -1831,11 +1832,13 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                 // "custom_builder" "target_d" "builds_dir" "bin_name" "q_tag" "stego_dir"
                 let mut cmd = Command::new(&build_step_command);
 
+                let mut bin_name = bin.clone();
+                let mut builds_dir = env.builds_dir.clone().expect("failed initialising builds_dir");
                 match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_RECIPES) {
                     Ordering::Less => {
                         cmd.arg(target_path.clone())
-                        .arg(env.builds_dir.clone().expect("failed initialising builds_dir"))
-                        .arg(bin.clone())
+                        .arg(builds_dir)
+                        .arg(bin_name)
                         .arg(query)
                         .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
                     },
@@ -1844,6 +1847,21 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                             Some(cust_env) => {
                                 match find_anvilcustom_recipe(cust_env, query) {
                                     Some(recipe) => {
+                                        match semver_compare(&env.anvil_version, MIN_AMBOSO_V_CUST_BUILDER_ARGS) {
+                                            Ordering::Less => {},
+                                            _ => {
+                                                if let Some(bin) = recipe.bin {
+                                                    debug!("Using recipe bin override: {bin_name} -> {bin}");
+                                                    bin_name = bin;
+                                                }
+                                                if let Some(b_dir) = recipe.dir {
+                                                    debug!("Using recipe builds_dir override: {} -> {b_dir}", builds_dir.display());
+                                                    builds_dir = b_dir.into();
+                                                }
+                                                bin_path = builds_dir.clone();
+                                                bin_path.push(&bin_name);
+                                            }
+                                        }
                                         if let Some(ref conf) = recipe.conf {
                                             let conf_path = Path::new(&conf);
                                             if let Some(ref prep) = recipe.prep && !conf_path.exists() {
@@ -1906,8 +1924,8 @@ fn build_step(args: &Args, env: &AmbosoEnv, cflg_str: String, query: &str, bin_p
                                             }
                                         } else {
                                             cmd.arg(target_path.clone())
-                                            .arg(env.builds_dir.clone().expect("failed initialising builds_dir"))
-                                            .arg(bin.clone())
+                                            .arg(builds_dir)
+                                            .arg(bin_name)
                                             .arg(query)
                                             .arg(env.stego_dir.clone().expect("failed initialising stego_dir"));
                                         }

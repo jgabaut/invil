@@ -2,7 +2,13 @@
 
 ## [0.2.36] - Unreleased
 
-- Bump expected amboso version to 2.2.3
+### Added
+
+- Add support for selection of `bin`, `dir` on recipes
+
+### Changed
+
+- Bump expected amboso version to 2.3.0
 
 ## [0.2.35] - 2026-12-27
 

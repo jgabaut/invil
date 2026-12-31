@@ -53,7 +53,7 @@ pub const ANVIL_BONEDIR_KEYNAME: &str = "testsdir";
 pub const ANVIL_KULPODIR_KEYNAME: &str = "errortestsdir";
 pub const ANVIL_VERSION_KEYNAME: &str = "version";
 pub const ANVIL_KERN_KEYNAME: &str = "kern";
-pub const EXPECTED_AMBOSO_API_LEVEL: &str = "2.2.3";
+pub const EXPECTED_AMBOSO_API_LEVEL: &str = "2.3.0";
 pub const MIN_AMBOSO_V_EXTENSIONS: &str = "2.0.1";
 pub const MIN_AMBOSO_V_STEGO_NOFORCE: &str = "2.0.3";
 pub const MIN_AMBOSO_V_STEGODIR: &str = "2.0.3";
@@ -67,6 +67,8 @@ pub const MIN_AMBOSO_V_DENY_ANVILCUST: &str = "2.0.9";
 pub const MIN_AMBOSO_V_CHECK_DETACHED: &str = "2.0.11";
 #[cfg(feature = "anvilCustom")]
 pub const MIN_AMBOSO_V_CUST_RECIPES: &str = "2.2.0";
+#[cfg(feature = "anvilCustom")]
+pub const MIN_AMBOSO_V_CUST_BUILDER_ARGS: &str = "2.3.0";
 pub const ANVIL_INTERPRETER_TAG_REGEX: &str = "stego.lock$";
 pub const ANVIL_DEFAULT_CONF_PATH: &str = ".anvil/anvil.toml";
 pub const RULELINE_MARK_CHAR: char = '\t';
@@ -1255,6 +1257,17 @@ fn parse_invil_tomlvalue(invil_str: &str, start_time: Instant) -> Result<AmbosoC
                                     return Err("Invalid anvil_version".to_string());
                                 }
                             }
+                        } else if anvil_v_str.starts_with("2.3") {
+                            trace!("Accepting preview version from stego.lock");
+                            match anvil_v_str {
+                                "2.3.0" => {
+                                    info!("Running as {{{}}}", anvil_v_str);
+                                }
+                                _ => {
+                                    error!("Invalid anvil_version: {{{anvil_version}}}");
+                                    return Err("Invalid anvil_version".to_string());
+                                }
+                            }
                         } else {
                             error!("Invalid anvil_version: {{{anvil_version}}}");
                             return Err("Invalid anvil_version".to_string());
@@ -1444,6 +1457,17 @@ fn parse_stego_tomlvalue(stego_str: &str, amboso_dir_path: &Path, stego_dir: Pat
                             trace!("Accepting preview version from stego.lock");
                             match anvil_v_str {
                                 "2.2.0" | "2.2.1" | "2.2.2" | "2.2.3" => {
+                                    info!("Running as {{{}}}", anvil_v_str);
+                                }
+                                _ => {
+                                    error!("Invalid anvil_version: {{{anvil_version}}}");
+                                    return Err("Invalid anvil_version".to_string());
+                                }
+                            }
+                        } else if anvil_v_str.starts_with("2.3") {
+                            trace!("Accepting preview version from stego.lock");
+                            match anvil_v_str {
+                                "2.3.0" => {
                                     info!("Running as {{{}}}", anvil_v_str);
                                 }
                                 _ => {
@@ -2292,6 +2316,17 @@ pub fn check_passed_args(args: &mut Args) -> Result<AmbosoEnv,String> {
             } else if x.starts_with("2.2") {
                 match x.as_str() {
                     "2.2.0" | "2.2.1" | "2.2.2" | "2.2.3" => {
+                        info!("Running as {}", x.as_str());
+                    }
+                    _ => {
+                        error!("Invalid anvil_version: {{{}}}", x);
+                        return Err("Invalid anvil_version".to_string());
+                    }
+                }
+                trace!("ANVIL_VERSION: {{{x}}}");
+            } else if x.starts_with("2.3") {
+                match x.as_str() {
+                    "2.3.0" => {
                         info!("Running as {}", x.as_str());
                     }
                     _ => {
