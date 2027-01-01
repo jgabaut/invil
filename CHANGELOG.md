@@ -9,6 +9,7 @@
 ### Changed
 
 - Bump expected amboso version to 2.3.0
+- Update `libz-sys` to `1.1.15` to fix `macOS` build
 
 ## [0.2.35] - 2026-12-27
 
