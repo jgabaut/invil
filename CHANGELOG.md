@@ -5,6 +5,7 @@
 ### Added
 
 - Add support for selection of `bin`, `dir` on recipes
+- Add support for `-a,--all` on `build` subcommand
 
 ### Changed
 

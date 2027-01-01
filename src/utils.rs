@@ -118,8 +118,12 @@ pub fn print_subcommand_args(args: &Args) {
                 debug!("Not printing testing lists...");
             }
         }
-        Some(Commands::Build { tag }) => {
-            debug!("Doing build command {{{:?}}}", tag)
+        Some(Commands::Build { tag, all }) => {
+            if *all {
+                debug!("Doing build command {{init}}");
+            } else {
+                debug!("Doing build command {{{:?}}}", tag)
+            }
         }
         Some(Commands::Run { tag }) => {
             debug!("Doing run command {{{}}}", tag)

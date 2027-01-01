@@ -422,6 +422,9 @@ pub enum Commands {
     },
     /// Tries building provided or latest tag
     Build {
+        /// tries building all tags
+        #[arg(short, long)]
+        all: bool,
         tag: Option<String>
     },
     /// Runs binary for a build tag
@@ -754,7 +757,11 @@ fn handle_subcommand(args: &mut Args, env: &mut AmbosoEnv) {
                 _ => {}
             }
         }
-        Some(Commands::Build { tag }) => {
+        Some(Commands::Build { tag, all }) => {
+            if *all {
+                env.do_init = true;
+                return;
+            }
             if let Some(t) = tag {
                 args.tag = Some(t.to_string());
                 match env.run_mode {
